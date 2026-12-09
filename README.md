@@ -162,32 +162,13 @@ sh -c "$(curl -fsSL https://raw.githubusercontent.com/shao-ye/s8-web-remote/main
 2. 写入 TLS 加密的反向隧道配置，自动连接你的 VPS；
 3. 把 VPS 的 ADB 公钥写入 `/data/misc/adb/adb_keys`（以后无需手动点“允许 USB 调试”弹窗）；
 4. 开启仅限本机回环访问的 ADB TCP 5555（并用 `iptables`/`ip6tables` 彻底屏蔽外部任何 IP 访问 5555 端口）；
-5. 立即启动隧道连接 VPS。
+5. **自动写入开机自启脚本** `/data/adb/service.d/s8-remote.sh`（兼容 Magisk / KernelSU / APatch，手机重启后自动拉起隧道与防火墙，无需手动配置）；
+6. 立即启动隧道连接 VPS。
 
 看到最后输出 `start proxy success` 即表示手机端成功连上 VPS！
 
 > **可选进阶：如果你的被控手机同时运行本地代理（如 sing-box / Clash 的 SOCKS5 端口），希望晚高峰自动走代理、代理挂了自动回退直连：**
-> 只需在上面的命令里多加一个 `PROXY_URL="socks5://127.0.0.1:20015"` 参数即可，脚本会自动部署双配置与 `frpc-guard.sh` 智能容灾守护进程（代理断线 30 秒内自动回退直连，闲时每 3 分钟自动对比丢包与延迟择优切换，控屏期间绝不打断）。
-
-### 3.3 配置手机开机自启（Magisk）
-
-为了让被控手机重启后自动拉起隧道，将下面几行加进你的 Magisk 开机脚本（例如 `/data/adb/service.d/s8-remote.sh` 并 `chmod +x`）：
-
-```sh
-#!/system/bin/sh
-MODDIR="/data/adb/modules/s8_gateway"
-[ -f "$MODDIR/frpc.toml" ] || exit 0
-cp "$MODDIR/frpc" /data/local/tmp/s8-frpc && chmod 755 /data/local/tmp/s8-frpc
-
-# 仅允许本机回环访问 ADB 5555
-iptables -C INPUT ! -i lo -p tcp --dport 5555 -j DROP 2>/dev/null || iptables -I INPUT 1 ! -i lo -p tcp --dport 5555 -j DROP
-ip6tables -C INPUT ! -i lo -p tcp --dport 5555 -j DROP 2>/dev/null || ip6tables -I INPUT 1 ! -i lo -p tcp --dport 5555 -j DROP
-setprop service.adb.tcp.port 5555 && stop adbd && start adbd
-
-# 启动隧道与智能守护（如有）
-nohup /data/local/tmp/s8-frpc -c "$MODDIR/frpc.toml" </dev/null >/data/local/tmp/s8-frpc.log 2>&1 &
-[ -x "$MODDIR/frpc-guard.sh" ] && nohup "$MODDIR/frpc-guard.sh" </dev/null >/dev/null 2>&1 &
-```
+> 只需在上面的命令里多加一个 `PROXY_URL="socks5://127.0.0.1:20015"` 参数即可，脚本会自动部署双配置与 `frpc-guard.sh` 智能容灾守护进程（代理断线 30 秒内自动回退直连，闲时每 3 分钟自动对比丢包与延迟择优切换，控屏期间绝不打断，且同样开机自启）。
 
 ---
 
