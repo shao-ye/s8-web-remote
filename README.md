@@ -3,9 +3,8 @@
 **免无障碍权限、零远控 APK** 的 Android 网页远程控制套件（VPS 服务端 + Root 手机客户端）。
 只要有一台低配 Linux VPS（无需 Docker，常驻仅占约 40 MB 内存），就能随时通过另一台手机或电脑的浏览器远程看屏、触控你的 Android 手机。
 
-> **新手先看这一句（关于 scrcpy）：**
-> 被控手机上**不需要手动安装 `scrcpy` 软件，也不需要装任何远程控制 APK，更不需要开启无障碍服务**！
-> 本方案的 `scrcpy-server` 会由 VPS 端在每次投屏时通过加密 ADB 隧道**自动推送并运行**，手机端只需用一条命令装好 `frpc` 加密隧道即可。
+> **说明：**
+> 被控手机上**不需要安装任何远程控制 App / APK，也不需要开启无障碍服务**。只需要通过一条命令装好轻量的加密反向隧道，就能用另一台手机或电脑的浏览器直接看屏和触控。
 
 ---
 
@@ -28,7 +27,7 @@ curl -fsSL https://raw.githubusercontent.com/shao-ye/s8-web-remote/main/install-
 ```
 
 脚本会自动完成以下所有工作（全程约 1～2 分钟）：
-- 自动安装 `nginx`、`curl`、`unzip`、`adb`（Google 官方 `platform-tools`）、`frps`、`Farm`（Web-scrcpy 服务端）与 `s8-auth`（网页登录网关）；
+- 自动安装 `nginx`、`curl`、`unzip`、`adb`（Google 官方 `platform-tools`）、`frps`、`Farm`（网页投屏服务端）与 `s8-auth`（网页登录网关）；
 - 自动生成随机 16 位登录密码、随机 48 位 FRP Token、VPS 专属 ADB 密钥对；
 - 自动部署三星 Android 9 兼容与公网低延迟推流优化（默认 `720p / 700Kbps / 20fps`）；
 - 自动开启内核 TCP BBR 加速、放行防火墙端口（`7443/tcp`、`50000-50099/udp`）并配置开机自启。
@@ -138,7 +137,7 @@ certbot --nginx -d rc.example.com
 
 ---
 
-## 三、被控手机端安装与配对（不用装 scrcpy APK）
+## 三、被控手机端安装与配对
 
 ### 3.1 手机端先做两件准备
 1. 在手机上打开 **设置 → 关于手机 → 连续点击“版本号”7 次** 开启开发者选项；
@@ -219,7 +218,7 @@ List of devices attached
 3. **开始远程操控**：
    - **手机端推荐**：直接点右下角蓝色 **`全屏控屏`** 按钮，进入独立大屏操控页，画面更大、不易误触；
    - **电脑端**：直接点击设备卡片即可小窗或全屏控屏，支持鼠标点击、滑动、滚轮、键盘输入与剪贴板同步；
-   - **首次连接**时 VPS 会自动往手机推送 `scrcpy-server.jar`（约 700 KB，耗时几秒到十几秒），**之后每次连接均为 1 秒左右秒开**。
+   - **首次连接**时 VPS 会自动往手机推送一次投屏组件（约 700 KB，耗时几秒到十几秒），**之后每次连接均为 1 秒左右秒开**。
 4. **移动端悬浮控制条说明**（按住左侧 `⋮⋮` 可随意拖动位置）：
    - **`● 代理` / `● 直连` / `● 离线`**：实时显示被控手机当前的隧道线路状态（每 10 秒刷新）；
    - **`工具栏`**：一键唤出原生顶部工具栏（亮屏/熄屏、返回/Home/多任务、旋转、音量、清晰度设置）；
@@ -284,8 +283,7 @@ sh -c "$(curl -fsSL https://raw.githubusercontent.com/shao-ye/s8-web-remote/main
 ## 鸣谢与上游开源组件
 
 - [fatedier/frp](https://github.com/fatedier/frp) — TLS 加密反向隧道
-- [liuzhuogood/Farm](https://github.com/liuzhuogood/Farm) — Web-scrcpy 服务端与控制台界面
-- [Genymobile/scrcpy](https://github.com/Genymobile/scrcpy) — Android 投屏与触控底层协议
+- [liuzhuogood/Farm](https://github.com/liuzhuogood/Farm) — 网页投屏服务端与控制台界面
 - Google Android `platform-tools` (`adb`)
 
 ## License
