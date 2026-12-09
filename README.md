@@ -62,20 +62,47 @@ curl -fsSL https://raw.githubusercontent.com/shao-ye/s8-web-remote/main/install-
 
 为了安全，VPS 默认只把 Web 入口监听在本机 `http://127.0.0.1:18080`。下面两种方式任选其一，把你的域名（例如 `rc.example.com`）指向它即可：
 
-### 方式 A：使用 Cloudflare Tunnel（最省事，无需开放 80/443，无需折腾证书）
+### 方式 A：使用 Cloudflare Tunnel（最省事，无需开放 80/443，自动 HTTPS 证书）
 
-如果你 VPS 上已经在跑 `cloudflared`，只需在 `/etc/cloudflared/config.yml` 的 `ingress:` 中加上这两行：
+根据你之前是否装过 `cloudflared`，二选一照做即可：
 
-```yaml
-  - hostname: rc.example.com
-    service: http://127.0.0.1:18080
-```
+#### 情况 A1：VPS 还没装过 Cloudflare Tunnel（推荐小白，全网页点选）
+1. 登录 [Cloudflare 控制台](https://one.dash.cloudflare.com/)（域名需先托管在 Cloudflare）；
+2. 左侧菜单进入 **Zero Trust → Networks → Tunnels → 点击 Create a tunnel**；
+3. 类型选 **Cloudflared** → 给隧道起个名字（如 `s8-remote`）→ 点 **Save tunnel**；
+4. 在 **Install and run a connector** 页面选 **Debian / Red Hat**（对应你的 VPS 系统），把页面生成的**带 Token 的安装命令**直接复制到 VPS 终端执行，稍等几秒页面底部出现 **Connected** 即可点 **Next**；
+5. 进入 **Public Hostname（公共主机名）** 配置页面，按下面填完点 **Save tunnel**（Cloudflare 会**自动创建 DNS 记录并签发 HTTPS 证书**，不用手改任何配置文件）：
+   - **Subdomain（子域名前缀）**：填 `rc`（可自定义，最终网址就是 `https://rc.你的域名`）
+   - **Domain（主域名）**：下拉选你的域名（如 `example.com`）
+   - **Service → Type**：选 `HTTP`
+   - **Service → URL**：填 `127.0.0.1:18080`
 
-然后添加一条 Cloudflare DNS 解析指向该 Tunnel，并重启 `cloudflared`：
-
-```bash
-systemctl restart cloudflared
-```
+#### 情况 A2：VPS 之前已经用本地 `/etc/cloudflared/config.yml` 跑着 Tunnel
+1. 先在 VPS 终端查出你现有 Tunnel 的 ID：
+   ```bash
+   grep -E '^tunnel:' /etc/cloudflared/config.yml
+   ```
+   输出类似 `tunnel: xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx`（记下这串 ID）。
+2. 编辑 `/etc/cloudflared/config.yml`，在 `ingress:` 下面（必须在最后一条 `http_status:404` 之前）加入这两行：
+   ```yaml
+     - hostname: rc.example.com
+       service: http://127.0.0.1:18080
+   ```
+3. 给这个子域名绑定 DNS 解析（下面**两种方法任选一种**）：
+   - **方法 1（VPS 命令行一键绑定）**：
+     ```bash
+     cloudflared tunnel route dns <第1步查到的Tunnel ID> rc.example.com
+     ```
+   - **方法 2（Cloudflare 网页手动添加）**：
+     登录 Cloudflare → 点进你的域名 → 左侧 **DNS → 记录 → 添加记录**，按下面填写并保存：
+     - **类型**：`CNAME`
+     - **名称**：`rc`（只填前缀即可）
+     - **目标**：`<第1步查到的Tunnel ID>.cfargotunnel.com`
+     - **代理状态**：保持 **已代理（橙色云朵）**
+4. 重启 `cloudflared` 让配置生效：
+   ```bash
+   systemctl restart cloudflared
+   ```
 
 ### 方式 B：直连 VPS HTTPS（完全不经过第三方 CDN，延迟更低）
 
@@ -238,10 +265,18 @@ tail -n 30 /data/local/tmp/s8-frpc.log
 tail -n 30 /data/local/tmp/s8-frpc-guard.log
 ```
 
-### 4. 一键卸载（VPS 端）
+### 4. 一键卸载
+
+**VPS 端一键卸载**（在 VPS `root` 终端执行）：
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/shao-ye/s8-web-remote/main/uninstall-vps.sh | bash
+```
+
+**被控手机端一键卸载**（在手机 Root Shell 下执行，停止隧道、清理全部配置文件与 5555 防火墙规则、关闭无线 ADB 5555，不影响电脑 USB 调试授权）：
+
+```sh
+sh -c "$(curl -fsSL https://raw.githubusercontent.com/shao-ye/s8-web-remote/main/uninstall-android.sh)"
 ```
 
 ---
