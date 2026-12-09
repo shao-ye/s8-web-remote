@@ -3,6 +3,6 @@ dist/
 *.toml
 *.log
 *.pid
-s8-auth
-s8-auth-*
+/s8-auth
+/s8-auth-*
 .DS_Store
